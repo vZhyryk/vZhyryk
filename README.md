@@ -6,12 +6,12 @@ Warsaw, Poland · [LinkedIn](https://www.linkedin.com/in/vitaliyzhyryk/) · [Lea
 
 Go backend engineer specializing in microservices, event-driven architectures, and
 data-intensive systems — including multi-tenant analytics backends and SaaS platforms.
-boundary — clean, modular, layered design is an engineering constraint, not a style
-preference. I rely on Go's native concurrency — goroutines, channels, bounded worker
-pools — for async pipelines and background job processing. Graceful shutdown with
-context propagation and structured error handling (`%w` wrapping, `errors.As`) are
-built in from the start — not added when something breaks. I don't build things I
-can't ship and observe.
+Clean, modular, layered design is an engineering constraint, not a style preference.
+I rely on Go's native concurrency — goroutines, channels, bounded worker pools — for
+async pipelines and background job processing. Graceful shutdown with context
+propagation and structured error handling (`%w` wrapping, `errors.As`) are built in
+from the start — not added when something breaks. I don't build things I can't ship
+and observe.
 
 ---
 
@@ -35,21 +35,31 @@ can't ship and observe.
 ## Currently Building: [LearnFlow](https://github.com/vZhyryk/learnflow)
 
 SaaS learning platform in Go — scoped from day one as a production system, not a
-tutorial app.
+tutorial app. Courses and content, 1:1 consultation booking, admin tooling.
 
 **Architecture decisions:**
 
 | Layer | Decision | Why |
 |---|---|---|
-| HTTP | `stdlib net/http`, no framework | Explicit middleware contracts; full request lifecycle control, no magic |
-| Persistence | Raw SQL, no ORM | Full query control over a 32-table schema — no hidden N+1 on complex joins |
-| Event delivery | Transactional outbox + Redis queue | Delivery guaranteed under partial failure — handler crash can't silently drop a notification |
-| Concurrency | Bounded goroutine pool for queue drain | Prevents goroutine leak under backpressure; controlled parallelism on outbox processing |
-| Structure | Clean Architecture · 4 layers · strict inward deps | Domain logic runs without infrastructure; each layer independently testable |
-| Observability | Prometheus + Grafana wired from Phase 1 | Observable by design — can't tune what you're not measuring |
+| HTTP | `stdlib net/http`, no framework | Explicit middleware chains; full control of the request lifecycle |
+| Persistence | Raw SQL with `pgx`, no ORM | Full control of queries, locks and transaction boundaries |
+| Event delivery | Transactional outbox + Redis queue | A committed change never loses its event while Redis is down |
+| Failure handling | Retries with backoff → dead-letter queue → admin alerts | Failed jobs are visible and re-driven, not lost in logs |
+| Concurrency | One supervised consumer per event type, row and advisory locks | Predictable parallelism; safe to run several worker replicas |
+| Structure | Clean Architecture · 4 layers · strict inward deps | Each layer is testable on its own |
+| Observability | Prometheus, Alertmanager, Grafana | API, worker, queue and business metrics with alert rules |
 
-**Stack:** Go 1.26 · PostgreSQL 17 (32 tables · 16 domains) · Redis 7 · Stripe · Przelewy24 · Cloudflare R2 · Resend · Docker
-**Progress:** Phase 3 of 9 · actively in development
+**Built so far:**
+- ~120 API routes · 42 tables · 26 migrations
+- JWT sessions with refresh rotation and replay detection, rate limiting, audit trail
+- Booking flow with emails, reminders, notifications, activity history and course progress
+- GoConvey unit tests and integration tests on real PostgreSQL/Redis, ~93 % coverage
+- GitHub Actions: linters, race tests, SonarCloud quality gate, vulnerability and secret scans, Docker builds
+- Python CI scripts, including an advisory AI code review on the Gemini API
+
+**Stack:** Go 1.26 · PostgreSQL 17 · Redis 7 · Prometheus · Grafana · Docker · GitHub Actions · Python
+**Progress:** phases 1–4 of 9 done (backend core) · next: support chat over WebSocket
+**Planned:** Nuxt frontend · Stripe and Przelewy24 payments · Cloudflare R2 storage
 
 ---
 
